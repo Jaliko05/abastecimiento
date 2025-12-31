@@ -1,31 +1,24 @@
 package com.acme.abastecimiento.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class PedidoResponse {
 
-    private String codigoEnvio;
-    private String estado;
+    @JsonProperty("enviarPedidoRespuesta")
+    private EnvioPedidoRespuestaData enviarPedidoRespuesta;
 
-    public PedidoResponse() {
-    }
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class EnvioPedidoRespuestaData {
 
-    public PedidoResponse(String codigoEnvio, String estado) {
-        this.codigoEnvio = codigoEnvio;
-        this.estado = estado;
-    }
-
-    public String getCodigoEnvio() {
-        return codigoEnvio;
-    }
-
-    public void setCodigoEnvio(String codigoEnvio) {
-        this.codigoEnvio = codigoEnvio;
-    }
-
-    public String getEstado() {
-        return estado;
-    }
-
-    public void setEstado(String estado) {
-        this.estado = estado;
+        private String codigoEnvio;
+        private String estado;
     }
 }

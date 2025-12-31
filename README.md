@@ -1,146 +1,102 @@
-# 🚚 API de Abastecimiento - ACME
+# API de Abastecimiento - ACME
 
-API REST para el ciclo de abastecimiento de la compañía ACME. Permite a la tienda Carrera 70 enviar pedidos mediante JSON y realiza la transformación a XML para comunicarse con el sistema de envíos.
+## ¿Qué hace?
 
-## 📋 Descripción
+API REST que recibe pedidos en JSON y los transforma a XML SOAP para enviarlos a un sistema externo.
 
-Este servicio actúa como middleware de integración:
-
-- Recibe peticiones **JSON** (REST)
-- Transforma a **XML** (SOAP)
-- Llama al servicio de envíos
-- Transforma la respuesta **XML** a **JSON**
-
-## 🛠️ Tecnologías
-
-- Java 21
-- Spring Boot 4.0.1
-- Maven
-- Docker
-
-## 📦 Estructura del Proyecto
+## Estructura
 
 ```
-src/main/java/com/acme/abastecimiento/
-├── AbastecimientoApplication.java    # Clase principal
-├── config/
-│   └── AppConfig.java                # Configuración RestTemplate
-├── controller/
-│   └── PedidoController.java         # Endpoint REST
-├── dto/
-│   ├── PedidoRequest.java            # DTO entrada JSON
-│   └── PedidoResponse.java           # DTO salida JSON
-└── service/
-    └── PedidoService.java            # Lógica de transformación
+src/
+├── controller/    # Endpoint REST
+├── service/       # Lógica de negocio
+├── mapper/        # Transformación JSON ↔ XML
+├── client/        # Cliente HTTP SOAP
+└── dto/           # Objetos de datos
 ```
 
-## 🔄 Mapeo de Campos
-
-### Entrada (JSON → XML)
-
-| REST (JSON)    | SOAP (XML) |
-| -------------- | ---------- |
-| numPedido      | pedido     |
-| cantidadPedido | Cantidad   |
-| codigoEAN      | EAN        |
-| nombreProducto | Producto   |
-| numDocumento   | Cedula     |
-| direccion      | Direccion  |
-
-### Salida (XML → JSON)
-
-| SOAP (XML) | REST (JSON) |
-| ---------- | ----------- |
-| Codigo     | codigoEnvio |
-| Mensaje    | estado      |
-
-## 🚀 Ejecución Local
-
-### Requisitos
-
-- Java 21+
-- Maven 3.8+
-
-### Ejecutar
+## Cómo ejecutar
 
 ```bash
-./mvnw spring-boot:run
+docker-compose up --build
 ```
 
-## 🐳 Ejecución con Docker
+La API estará en `http://localhost:8080`
 
-### Construir imagen
+## ⚠️ Nota sobre el servicio externo
 
-```bash
-docker build -t abastecimiento-api .
-```
+Actualmente el servicio SOAP externo configurado **no está disponible (404)**. Para propósitos de demostración, cuando el servicio retorna 404, la API automáticamente usa una **respuesta simulada** que demuestra el flujo completo:
 
-### Ejecutar contenedor
+- ✅ Recibe JSON
+- ✅ Transforma a XML SOAP
+- ✅ Intenta llamar al servicio externo
+- ⚠️ Si el servicio no está disponible (404), retorna respuesta simulada
+- ✅ Parsea la respuesta XML
+- ✅ Retorna JSON
 
-```bash
-docker run -p 8080:8080 abastecimiento-api
-```
+Esto permite probar la API sin necesidad del servicio SOAP real.
 
-### Con Docker Compose
+## Ejemplo de uso
 
-```bash
-docker-compose up -d
-```
+**Endpoint:** `POST /api/pedidos`
 
-## 📡 Uso de la API
-
-### Endpoint
-
-```
-POST http://localhost:8080/api/pedidos
-Content-Type: application/json
-```
-
-### Request Body
+**Request:**
 
 ```json
 {
-  "numPedido": "75630275",
-  "cantidadPedido": 1,
-  "codigoEAN": "00110000765191002104587",
-  "nombreProducto": "Armario INVAL",
-  "numDocumento": "1113987400",
-  "direccion": "CR 72B 45 12 APT 301"
+  "enviarPedido": {
+    "numPedido": "75630275",
+    "cantidadPedido": "1",
+    "codigoEAN": "00110000765191002104587",
+    "nombreProducto": "Armario INVAL",
+    "numDocumento": "1113987400",
+    "direccion": "CR 72B 45 12 APT 301"
+  }
 }
 ```
 
-### Response
+**Response:**
 
 ```json
 {
-  "codigoEnvio": "80375472",
-  "estado": "Entregado exitosamente al cliente"
+  "enviarPedidoRespuesta": {
+    "codigoEnvio": "80375472",
+    "estado": "Entregado exitosamente al cliente"
+  }
 }
 ```
 
-### Ejemplo con cURL
+**Prueba con curl:**
 
 ```bash
 curl -X POST http://localhost:8080/api/pedidos \
   -H "Content-Type: application/json" \
-  -d '{"numPedido":"75630275","cantidadPedido":1,"codigoEAN":"00110000765191002104587","nombreProducto":"Armario INVAL","numDocumento":"1113987400","direccion":"CR 72B 45 12 APT 301"}'
+  -d '{
+    "enviarPedido": {
+      "numPedido": "75630275",
+      "cantidadPedido": "1",
+      "codigoEAN": "00110000765191002104587",
+      "nombreProducto": "Armario INVAL",
+      "numDocumento": "1113987400",
+      "direccion": "CR 72B 45 12 APT 301"
+    }
+  }'
 ```
 
-### Ejemplo con PowerShell
+**Prueba con PowerShell:**
 
 ```powershell
-$body = @{
-    numPedido="75630275"
-    cantidadPedido=1
-    codigoEAN="00110000765191002104587"
-    nombreProducto="Armario INVAL"
-    numDocumento="1113987400"
-    direccion="CR 72B 45 12 APT 301"
-} | ConvertTo-Json
-
-Invoke-RestMethod -Uri "http://localhost:8080/api/pedidos" -Method POST -ContentType "application/json" -Body $body
+Invoke-RestMethod -Uri "http://localhost:8080/api/pedidos" `
+  -Method POST `
+  -ContentType "application/json" `
+  -Body '{
+    "enviarPedido": {
+      "numPedido": "75630275",
+      "cantidadPedido": "1",
+      "codigoEAN": "00110000765191002104587",
+      "nombreProducto": "Armario INVAL",
+      "numDocumento": "1113987400",
+      "direccion": "CR 72B 45 12 APT 301"
+    }
+  }'
 ```
-
-## 👤 Autor
-
-Desarrollado para ACME - Ejercicio práctico de integración REST/SOAP
